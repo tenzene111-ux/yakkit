@@ -8,6 +8,7 @@ import { c, fmt, font } from '@/theme';
 import { ReportSheet } from '../ReportSheet';
 import { Scene } from '../Scene';
 import { toast } from '../Toast';
+import { JoinBanner, tap, useCombos, useHearts } from '../fx';
 import { ChatInput, ChatList, Flying, GiftSheet, useRoomSim } from './shared';
 import { TopBar } from './TopBar';
 
@@ -25,10 +26,12 @@ export function VideoRoom({ room }: { room: LiveRoom }) {
   const [side, setSide] = useState<0 | 1>(0);
   const [menu, setMenu] = useState(false);
   const [flying, setFlying] = useState<{ k: number; gift: Gift } | null>(null);
-  const { msgs, add, viewers } = useRoomSim({
+  const hearts = useHearts();
+  const combos = useCombos();
+  const { msgs, add, viewers, join } = useRoomSim({
     welcome: rival ? `PK battle! Gifts add points to your side. ${host.name} vs ${rival.name}.` : `Welcome to ${host.name}'s room. Be kind, have fun.`,
     viewers: room.viewers,
-    onGift: (g) => { setHeat((h) => h + g.cost); if (rival) setScore((sc) => (Math.random() < 0.5 ? [sc[0] + g.cost, sc[1]] : [sc[0], sc[1] + g.cost])); },
+    onGift: (g, from) => { combos.push(from, g); setHeat((h) => h + g.cost); if (rival) setScore((sc) => (Math.random() < 0.5 ? [sc[0] + g.cost, sc[1]] : [sc[0], sc[1] + g.cost])); },
   });
 
   useEffect(() => {
@@ -44,16 +47,19 @@ export function VideoRoom({ room }: { room: LiveRoom }) {
     const to = rival && side === 1 ? rival.id : host.id;
     if (!useApp.getState().sendGift(g.name, g.cost, to)) { toast('Not enough coins. Recharge in your wallet.'); return; }
     setGiftOpen(false);
-    setFlying({ k: Date.now(), gift: g });
+    tap('success');
+    combos.push(me.name, g);
+    if (g.cost >= 100) setFlying({ k: Date.now(), gift: g });
     add({ who: me.name, text: `sent a ${g.name}${rival ? ` to ${creators[to].name.split(' ')[0]}` : ''}`, kind: 'gift' });
     setHeat((h) => h + g.cost);
     if (rival && left > 0) setScore((sc) => (side === 0 ? [sc[0] + g.cost, sc[1]] : [sc[0], sc[1] + g.cost]));
-    setTimeout(() => add({ who: creators[to].name, text: `Thank you ${me.name}!` }), 1200);
+    setTimeout(() => add({ who: creators[to].name, text: me.name === 'You' ? 'Thank you so much!' : `Thank you ${me.name}!` }), 1200);
   };
 
   const total = score[0] + score[1];
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
+      <Pressable style={StyleSheet.absoluteFill} onPress={() => hearts.burst(1)} accessibilityLabel="Tap to send hearts" />
       {rival ? (
         <View style={[StyleSheet.absoluteFill, { flexDirection: 'row', top: insets.top + 110, bottom: '42%' }]}>
           <View style={v.half}><Scene kind={room.scene} host={host.color} /><Text style={v.tag}>{host.name.split(' ')[0]}</Text></View>
@@ -80,11 +86,14 @@ export function VideoRoom({ room }: { room: LiveRoom }) {
         </View>
       )}
 
+      {combos.layer}
+      {join && <JoinBanner key={join.k} name={join.name} k={join.k} />}
+      {hearts.layer}
       {flying && <Flying key={flying.k} gift={flying.gift} from={me.name} onDone={() => setFlying(null)} />}
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[v.bottom, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <ChatList msgs={msgs} />
-        <ChatInput onSend={(t) => add({ who: me.name, text: t, kind: 'me' })} onGift={() => setGiftOpen(true)} />
+        <ChatInput onSend={(t) => add({ who: me.name, text: t, kind: 'me' })} onGift={() => setGiftOpen(true)} onHeart={() => hearts.burst(3)} />
       </KeyboardAvoidingView>
 
       <GiftSheet open={giftOpen} onClose={() => setGiftOpen(false)} onSend={(g) => sendGift(g)} title={rival ? 'Gift a side' : 'Send a gift'}

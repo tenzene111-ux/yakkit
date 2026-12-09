@@ -3,6 +3,7 @@ import { BottomTabBarProps, Tabs } from 'expo-router/js-tabs';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
+import { tap } from '@/components/fx';
 import { unreadCount, useApp } from '@/store';
 import { c, font } from '@/theme';
 
@@ -23,7 +24,7 @@ function Bar({ state, navigateToTab }: BottomTabBarProps) {
         const name = route.name;
         const it = items[name]; if (!it) return null;
         const on = state.index === i;
-        const go = () => navigateToTab(route.key);
+        const go = () => { tap(); navigateToTab(route.key); };
         if (name === 'create') return (
           <Pressable key={name} onPress={go} style={s.tab} accessibilityLabel="Post a video" accessibilityRole="button">
             <View style={s.plus}><Icon name="plus" color="#fff" width={2.6} /></View>

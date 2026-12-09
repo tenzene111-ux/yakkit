@@ -8,6 +8,7 @@ import { Button } from '@/components/Button';
 import { Icon, Logo } from '@/components/Icon';
 import { toast } from '@/components/Toast';
 import { u } from '@/components/ui';
+import { FloatIn } from '@/components/fx';
 import { useApp } from '@/store';
 import { c, font } from '@/theme';
 
@@ -51,9 +52,9 @@ export default function Welcome() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.paper }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <LinearGradient colors={[c.coral, '#FF7A45', c.sun]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.hero, { paddingTop: insets.top + 36 }]}>
-          <View style={s.logoBox}><Logo size={64} /></View>
-          <Text style={s.brand}>YAKKIT</Text>
-          <Text style={s.tag}>Go live. Get loud. Find your people.</Text>
+          <FloatIn><View style={s.logoBox}><Logo size={64} /></View></FloatIn>
+          <FloatIn delay={120}><Text style={s.brand}>YAKKIT</Text></FloatIn>
+          <FloatIn delay={220}><Text style={s.tag}>Go live. Get loud. Find your people.</Text></FloatIn>
         </LinearGradient>
         <View style={s.body}>
           {step === 'start' && <>

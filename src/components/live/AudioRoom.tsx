@@ -9,6 +9,7 @@ import { Avatar } from '../Avatar';
 import { Icon } from '../Icon';
 import { ReportSheet } from '../ReportSheet';
 import { toast } from '../Toast';
+import { JoinBanner, tap, useCombos, useHearts } from '../fx';
 import { ChatInput, ChatList, Flying, GiftSheet, pick, s as sh, useRoomSim } from './shared';
 import { TopBar } from './TopBar';
 
@@ -45,7 +46,9 @@ export function AudioRoom({ room }: { room: LiveRoom }) {
   const [giftOpen, setGiftOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [flying, setFlying] = useState<{ k: number; gift: Gift } | null>(null);
-  const { msgs, add, viewers } = useRoomSim({ welcome: `Audio room: ${room.title}. Raise your hand to ask for a seat.`, viewers: room.viewers });
+  const hearts = useHearts();
+  const combos = useCombos();
+  const { msgs, add, viewers, join } = useRoomSim({ welcome: `Audio room: ${room.title}. Raise your hand to ask for a seat.`, viewers: room.viewers, onGift: (g, from) => combos.push(from, g) });
 
   useEffect(() => {
     const t = setInterval(() => setSpeaking(() => { const live = seats.map((st, i) => (st.who || st.name) && !st.muted ? i : -1).filter((i) => i >= 0); return pick(live); }), 1800);
@@ -67,7 +70,7 @@ export function AudioRoom({ room }: { room: LiveRoom }) {
   const mySeat = seats.find((st) => st.who === 'me');
   const sendGift = (g: Gift) => {
     if (!useApp.getState().sendGift(g.name, g.cost, host.id)) { toast('Not enough coins. Recharge in your wallet.'); return; }
-    setGiftOpen(false); setFlying({ k: Date.now(), gift: g }); add({ who: me.name, text: `sent a ${g.name}`, kind: 'gift' });
+    setGiftOpen(false); tap('success'); combos.push(me.name, g); if (g.cost >= 100) setFlying({ k: Date.now(), gift: g }); add({ who: me.name, text: `sent a ${g.name}`, kind: 'gift' });
   };
 
   return (
@@ -92,12 +95,16 @@ export function AudioRoom({ room }: { room: LiveRoom }) {
           );
         })}
       </View>
+      {combos.layer}
+      {join && <JoinBanner key={join.k} name={join.name} k={join.k} />}
+      {hearts.layer}
       {flying && <Flying key={flying.k} gift={flying.gift} from={me.name} onDone={() => setFlying(null)} />}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[a.bottom, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <ChatList msgs={msgs} style={{ marginRight: 12 }} />
         <ChatInput
           onSend={(t) => add({ who: me.name, text: t, kind: 'me' })}
           onGift={() => setGiftOpen(true)}
+          onHeart={() => hearts.burst(3)}
           extra={<>
             {mySeat && <Pressable onPress={toggleMute} style={sh.round} accessibilityLabel={mySeat.muted ? 'Unmute' : 'Mute'}><Icon name={mySeat.muted ? 'micOff' : 'mic'} /></Pressable>}
             <Pressable onPress={raise} style={[sh.round, hand !== 'none' && { backgroundColor: hand === 'onSeat' ? c.coral : c.sun }]} accessibilityLabel={hand === 'onSeat' ? 'Leave seat' : hand === 'raised' ? 'Lower hand' : 'Raise hand'}>

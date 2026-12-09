@@ -116,7 +116,7 @@ function Confetti({ a }: { a: boolean }) {
 function Host({ color, a }: { color: string; a: boolean }) {
   const sway = useLoop(a, 3200);
   return (
-    <Animated.View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '68%', transform: [{ rotate: sway.interpolate({ inputRange: [0, 1], outputRange: ['-2deg', '2deg'] }) }] }}>
+    <Animated.View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '60%', transform: [{ rotate: sway.interpolate({ inputRange: [0, 1], outputRange: ['-2deg', '2deg'] }) }] }}>
       <Svg width="100%" height="100%" viewBox="40 300 280 340" preserveAspectRatio="xMidYMax meet">
         <Path d="M70 640c0-110 50-170 110-170s110 60 110 170z" fill={color} />
         <Path d="M180 470c60 0 110 60 110 170h-40c0-90-30-150-70-170z" fill="#0003" />

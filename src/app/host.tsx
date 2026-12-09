@@ -6,6 +6,7 @@ import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { toast } from '@/components/Toast';
 import { Card, H, Header, Small, u } from '@/components/ui';
+import { tap } from '@/components/fx';
 import { creators, HOST_SHARE } from '@/data/seed';
 import { nu, useApp } from '@/store';
 import { c, fmt, font } from '@/theme';
@@ -69,7 +70,7 @@ export default function HostCentre() {
           <View style={s.pendIcon}><Icon name="shield" color={c.coral} size={28} /></View>
           <Text style={s.big}>Application under review</Text>
           <Text style={s.p}>We check your identity and eligibility{host.agency ? ` and confirm with agency ${host.agency}` : ''}. This usually takes 1 to 3 days.</Text>
-          <Button label="Approve now (demo)" kind="soft" onPress={() => { useApp.getState().approveHostDemo(); toast('You are now a host!'); }} style={{ marginTop: 14 }} />
+          <Button label="Approve now (demo)" kind="soft" onPress={() => { tap('success'); useApp.getState().approveHostDemo(); toast('You are now a host!'); }} style={{ marginTop: 14 }} />
         </Card>}
 
         {host.status === 'approved' && <>

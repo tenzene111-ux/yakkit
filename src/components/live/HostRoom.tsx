@@ -12,6 +12,7 @@ import { Icon } from '../Icon';
 import { Scene } from '../Scene';
 import { Sheet } from '../Sheet';
 import { toast } from '../Toast';
+import { JoinBanner, tap, useCombos, useHearts } from '../fx';
 import { ChatInput, ChatList, Flying, s as sh, useRoomSim } from './shared';
 
 // "Go live" as a host. The camera feed and real viewers arrive with LiveKit; here the room is simulated.
@@ -23,13 +24,16 @@ export function HostRoom() {
   const [ended, setEnded] = useState(false);
   const [flying, setFlying] = useState<{ k: number; gift: Gift; from: string } | null>(null);
   const got = useRef({ coins: 0, nu: 0, gifts: 0 });
-  const { msgs, add, viewers } = useRoomSim({
+  const hearts = useHearts();
+  const combos = useCombos();
+  const { msgs, add, viewers, join } = useRoomSim({
     welcome: 'You are live (demo). Viewers and gifts here are simulated until streaming is connected.',
     viewers: 3, giftRate: 0.25, active: !ended,
     onGift: (g, from) => {
       useApp.getState().receiveGiftAsHost(g.cost, from);
       got.current.coins += g.cost; got.current.gifts += 1; got.current.nu = useApp.getState().ledger.filter((l) => l.kind === 'earning').slice(0, got.current.gifts).reduce((x, l) => x + (l.nu ?? 0), 0);
-      setFlying({ k: Date.now(), gift: g, from });
+      combos.push(from, g); tap(); hearts.burst(2);
+      if (g.cost >= 100) setFlying({ k: Date.now(), gift: g, from });
     },
   });
   useEffect(() => { if (ended) return; const t = setInterval(() => setSecs((x) => x + 1), 1000); return () => clearInterval(t); }, [ended]);
@@ -50,6 +54,9 @@ export function HostRoom() {
         <Pressable onPress={() => setMuted(!muted)} style={sh.round} accessibilityLabel={muted ? 'Unmute microphone' : 'Mute microphone'}><Icon name={muted ? 'micOff' : 'mic'} /></Pressable>
         <Pressable onPress={() => toast('Camera switching comes with live video')} style={sh.round} accessibilityLabel="Switch camera"><Icon name="video" /></Pressable>
       </View>
+      {combos.layer}
+      {join && <JoinBanner key={join.k} name={join.name} k={join.k} />}
+      {hearts.layer}
       {flying && <Flying key={flying.k} gift={flying.gift} from={flying.from} onDone={() => setFlying(null)} />}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[h.bottom, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <ChatList msgs={msgs} />

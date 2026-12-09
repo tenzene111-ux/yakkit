@@ -7,6 +7,7 @@ import { Coin, Icon } from '@/components/Icon';
 import { Sheet } from '@/components/Sheet';
 import { toast } from '@/components/Toast';
 import { Card, H, Header, Seg, Small, u } from '@/components/ui';
+import { CountUp, tap } from '@/components/fx';
 import { coinPackages, HOST_SHARE, MIN_WITHDRAW_NU } from '@/data/seed';
 import { nu, useApp } from '@/store';
 import { ago, c, fmt, font } from '@/theme';
@@ -42,7 +43,7 @@ export default function Wallet() {
         {tab === 'coins' ? <>
           <LinearGradient colors={[c.ink, '#3A1F17']} style={s.bal}>
             <Text style={s.balL}>Coin balance</Text>
-            <View style={s.balRow}><Coin size={34} /><Text style={s.balN}>{coins.toLocaleString('en-US')}</Text></View>
+            <View style={s.balRow}><Coin size={34} /><CountUp value={coins} style={s.balN} /></View>
             <Text style={s.balS}>Coins are for gifts and features in YAKKIT. They can't be cashed out.</Text>
           </LinearGradient>
           <H>Recharge</H>
@@ -55,14 +56,14 @@ export default function Wallet() {
               </Pressable>
             ))}
           </View>
-          <Button label={`Buy ${(pkg.coins + pkg.bonus).toLocaleString('en-US')} coins for ${nu(pkg.nu)}`} onPress={() => { useApp.getState().buyPackage(pick); toast('Demo purchase added'); }} style={{ marginTop: 14 }} />
+          <Button label={`Buy ${(pkg.coins + pkg.bonus).toLocaleString('en-US')} coins for ${nu(pkg.nu)}`} onPress={() => { tap('success'); useApp.getState().buyPackage(pick); toast('Demo purchase added'); }} style={{ marginTop: 14 }} />
           <Small style={{ marginTop: 8, textAlign: 'center' }}>Demo: no money is charged. Real purchases will go through the App Store, Google Play or an approved local payment provider.</Small>
           <H>History</H>
           {coinRows.map((l) => <LedgerRow key={l.id} icon={kindIcon[l.kind]} note={l.note} t={l.t} value={`${l.coins! > 0 ? '+' : ''}${fmt(l.coins!)}`} pos={l.coins! > 0} />)}
         </> : <>
           <LinearGradient colors={[c.mint, '#1A9B7E']} style={s.bal}>
             <Text style={s.balL}>Available earnings</Text>
-            <Text style={s.balN}>{nu(earnings)}</Text>
+            <CountUp value={earnings} format={(n) => nu(Math.round(n * 100) / 100)} style={s.balN} />
             <Text style={s.balS}>Hosts earn {HOST_SHARE * 100}% of the coin value of gifts they receive (illustrative rate). Minimum withdrawal {nu(MIN_WITHDRAW_NU)}.</Text>
           </LinearGradient>
           {host === 'approved'

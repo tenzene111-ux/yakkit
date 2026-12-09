@@ -7,6 +7,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Logo } from '@/components/Icon';
 import { ToastHost } from '@/components/Toast';
 import { c } from '@/theme';
 
@@ -14,7 +15,7 @@ export const unstable_settings = { anchor: '(tabs)' };
 
 export default function Root() {
   const [loaded] = useFonts({ Outfit_400Regular, Outfit_500Medium, Outfit_700Bold, Outfit_800ExtraBold });
-  if (!loaded) return <View style={{ flex: 1, backgroundColor: c.night }} />;
+  if (!loaded) return <View style={{ flex: 1, backgroundColor: c.coral, alignItems: 'center', justifyContent: 'center' }}><Logo size={96} /></View>;
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />

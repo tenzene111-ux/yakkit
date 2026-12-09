@@ -1,19 +1,28 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
 import { Scene } from '@/components/Scene';
 import { creators, LiveRoom, liveRooms } from '@/data/seed';
 import { useApp } from '@/store';
-import { c, fmt, font } from '@/theme';
+import { c, fmt, font, nativeDriver } from '@/theme';
+
+function Pulse() {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const a = Animated.loop(Animated.sequence([Animated.timing(v, { toValue: 1, duration: 700, useNativeDriver: nativeDriver }), Animated.timing(v, { toValue: 0, duration: 700, useNativeDriver: nativeDriver })]));
+    a.start(); return () => a.stop();
+  }, [v]);
+  return <Animated.View style={[s.pulse, { opacity: v.interpolate({ inputRange: [0, 1], outputRange: [1, 0.25] }) }]} />;
+}
 
 function Badge({ viewers }: { viewers: number }) {
   return (
     <View style={s.badge}>
-      <View style={s.liveTag}><View style={s.pulse} /><Text style={s.liveT}>LIVE</Text></View>
+      <View style={s.liveTag}><Pulse /><Text style={s.liveT}>LIVE</Text></View>
       <View style={s.vw}><Icon name="eye" size={13} color="#fff" /><Text style={s.vwT}>{fmt(viewers)}</Text></View>
     </View>
   );
@@ -50,9 +59,11 @@ export default function Live() {
     : topic === 'Following' ? base.filter((r) => following[r.by])
     : base);
   const hot = [...new Set(base.map((r) => r.by))];
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = () => { setRefreshing(true); setTimeout(() => setRefreshing(false), 900); };
   const [first, ...rest] = rooms;
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.paper }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 28 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: c.paper }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 28 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.coral} colors={[c.coral]} />}>
       <View style={s.head}>
         <View style={{ flex: 1 }}>
           <Text style={s.h1}>Live now</Text>

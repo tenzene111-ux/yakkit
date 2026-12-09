@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Easing, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { chatLines, chatNames, Gift, gifts } from '@/data/seed';
 import { useApp } from '@/store';
 import { c, fmt, font, nativeDriver } from '@/theme';
@@ -15,6 +15,7 @@ export const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.leng
 // Simulated room activity. The real app receives these over LiveKit data messages / realtime chat.
 export function useRoomSim(opts: { welcome: string; viewers: number; onGift?: (g: Gift, from: string) => void; giftRate?: number; active?: boolean }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [join, setJoin] = useState<{ name: string; k: number } | null>(null);
   const [viewers, setViewers] = useState(opts.viewers);
   const k = useRef(0);
   const onGift = useRef(opts.onGift); onGift.current = opts.onGift;
@@ -23,7 +24,8 @@ export function useRoomSim(opts: { welcome: string; viewers: number; onGift?: (g
   useEffect(() => {
     if (opts.active === false) return;
     const t = setInterval(() => {
-      add({ who: pick(chatNames), text: pick(chatLines) });
+      if (Math.random() < 0.3) setJoin({ name: pick(chatNames), k: Date.now() });
+      else add({ who: pick(chatNames), text: pick(chatLines) });
       setViewers((v) => Math.max(1, v + Math.round((Math.random() - 0.4) * (v > 100 ? 18 : 3))));
       if (Math.random() < (opts.giftRate ?? 0.12)) {
         const g = pick(gifts.slice(0, 3)); const from = pick(chatNames);
@@ -33,12 +35,22 @@ export function useRoomSim(opts: { welcome: string; viewers: number; onGift?: (g
     }, 1500);
     return () => clearInterval(t);
   }, [add, opts.active, opts.giftRate]);
-  return { msgs, add, viewers };
+  return { msgs, add, viewers, join };
 }
 
 export function Flying({ gift, from, onDone }: { gift: Gift; from: string; onDone: () => void }) {
   const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => { Animated.timing(v, { toValue: 1, duration: 1900, useNativeDriver: nativeDriver }).start(onDone); }, [v, onDone]);
+  const car = gift.id === 'supercar';
+  useEffect(() => { Animated.timing(v, { toValue: 1, duration: car ? 2600 : 1900, easing: car ? Easing.inOut(Easing.cubic) : undefined, useNativeDriver: nativeDriver }).start(onDone); }, [v, onDone, car]);
+  if (car) return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 10 }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: v.interpolate({ inputRange: [0, 0.15, 0.85, 1], outputRange: [0, 0.45, 0.45, 0] }) }]} />
+      <Animated.View style={[s.car, { transform: [{ translateX: v.interpolate({ inputRange: [0, 0.4, 0.6, 1], outputRange: [-420, 0, 0, 480] }) }] }]}>
+        <GiftArt id="supercar" size={260} />
+      </Animated.View>
+      <Animated.Text style={[s.carT, { opacity: v.interpolate({ inputRange: [0, 0.3, 0.8, 1], outputRange: [0, 1, 1, 0] }) }]}>{from} sent a Supercar!</Animated.Text>
+    </View>
+  );
   return (
     <Animated.View pointerEvents="none" style={[s.fly, {
       opacity: v.interpolate({ inputRange: [0, 0.15, 0.75, 1], outputRange: [0, 1, 1, 0] }),
@@ -72,13 +84,14 @@ export function ChatList({ msgs, style }: { msgs: Msg[]; style?: object }) {
   );
 }
 
-export function ChatInput({ onSend, onGift, extra }: { onSend: (t: string) => void; onGift?: () => void; extra?: React.ReactNode }) {
+export function ChatInput({ onSend, onGift, extra, onHeart }: { onSend: (t: string) => void; onGift?: () => void; extra?: React.ReactNode; onHeart?: () => void }) {
   const [text, setText] = useState('');
   const send = () => { const t = text.trim(); if (!t) return; onSend(t); setText(''); };
   return (
     <View style={s.bar}>
       <TextInput value={text} onChangeText={setText} onSubmitEditing={send} placeholder="Say something…" placeholderTextColor="#E8DCD4" style={s.input} maxLength={120} returnKeyType="send" accessibilityLabel="Chat message" />
       {extra}
+      {onHeart && <Pressable onPress={onHeart} style={s.round} accessibilityLabel="Send hearts"><Icon name="heart" color={c.coral} fill={c.coral} /></Pressable>}
       {onGift && (
         <Pressable onPress={onGift} accessibilityLabel="Send a gift">
           <LinearGradient colors={[c.sun, c.coral]} style={s.giftBtn}><Icon name="gift" color={c.ink} /></LinearGradient>
@@ -108,13 +121,17 @@ export function GiftSheet({ open, onClose, onSend, title = 'Send a gift', top }:
         <Pressable onPress={() => { onClose(); router.push('/wallet'); }} style={s.cost} accessibilityLabel="Open wallet">
           <Coin size={18} /><Text style={[s.costT, { fontSize: 17 }]}>{fmt(coins)}</Text><Text style={s.walletL}> coins · Recharge ›</Text>
         </Pressable>
-        <Button label={`Send ${g.name}`} onPress={() => onSend(g)} />
+        {coins >= g.cost
+          ? <Button label={`Send ${g.name}`} onPress={() => onSend(g)} />
+          : <Button label="Recharge" kind="soft" onPress={() => { onClose(); router.push('/wallet'); }} />}
       </View>
     </Sheet>
   );
 }
 
 export const s = StyleSheet.create({
+  car: { position: 'absolute', top: '30%', alignSelf: 'center' },
+  carT: { position: 'absolute', top: '58%', alignSelf: 'center', fontFamily: font.black, color: c.sun, fontSize: 22, textShadowColor: '#000', textShadowRadius: 8 },
   fly: { position: 'absolute', alignSelf: 'center', top: '28%', alignItems: 'center', zIndex: 10 },
   flyT: { fontFamily: font.black, color: '#fff', fontSize: 17, textShadowColor: '#000', textShadowRadius: 6 },
   chat: { maxHeight: 240, paddingHorizontal: 12, marginRight: 70 },

@@ -1,13 +1,14 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { memo, useRef, useState } from 'react';
-import { Animated, GestureResponderEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { memo, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, GestureResponderEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Post } from '@/data/seed';
 import { likeCount, useApp } from '@/store';
 import { c, fmt, font, nativeDriver } from '@/theme';
 import { Avatar, useWho } from './Avatar';
 import { Icon } from './Icon';
 import { Media } from './Media';
+import { tap as haptic } from './fx';
 
 function Burst({ x, y, onDone }: { x: number; y: number; onDone: () => void }) {
   const v = useRef(new Animated.Value(0)).current;
@@ -17,6 +18,31 @@ function Burst({ x, y, onDone }: { x: number; y: number; onDone: () => void }) {
       <Icon name="heart" size={100} color={c.coral} fill={c.coral} />
     </Animated.View>
   );
+}
+
+function Disc({ color, active }: { color: string; active: boolean }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!active) { v.stopAnimation(); return; }
+    const a = Animated.loop(Animated.timing(v, { toValue: 1, duration: 4000, easing: Easing.linear, useNativeDriver: nativeDriver }), { iterations: -1, resetBeforeIteration: true });
+    a.start(); return () => a.stop();
+  }, [active, v]);
+  return (
+    <Animated.View style={[s.disc, { transform: [{ rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}>
+      <View style={[s.discIn, { backgroundColor: color }]} />
+    </Animated.View>
+  );
+}
+
+function LikeIcon({ liked }: { liked: boolean }) {
+  const v = useRef(new Animated.Value(1)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    v.setValue(liked ? 0.6 : 0.9);
+    Animated.spring(v, { toValue: 1, useNativeDriver: nativeDriver, speed: 20, bounciness: 18 }).start();
+  }, [liked, v]);
+  return <Animated.View style={{ transform: [{ scale: v }] }}><Icon name="heart" size={36} color={liked ? c.coral : '#fff'} fill={liked ? c.coral : 'none'} /></Animated.View>;
 }
 
 export const FeedItem = memo(function FeedItem({ post, height, active, onComments }: { post: Post; height: number; active: boolean; onComments: (id: string) => void }) {
@@ -33,6 +59,7 @@ export const FeedItem = memo(function FeedItem({ post, height, active, onComment
     const now = Date.now();
     if (now - last.current < 320) {
       like(post.id);
+      haptic('medium');
       const { locationX: x, locationY: y } = e.nativeEvent;
       setBursts((b) => [...b, { k: now, x, y }]);
       last.current = 0;
@@ -61,8 +88,8 @@ export const FeedItem = memo(function FeedItem({ post, height, active, onComment
             </Pressable>
           )}
         </Pressable>
-        <Pressable onPress={() => toggleLike(post.id)} style={s.act} accessibilityLabel={liked ? 'Unlike' : 'Like'}>
-          <Icon name="heart" size={36} color={liked ? c.coral : '#fff'} fill={liked ? c.coral : 'none'} />
+        <Pressable onPress={() => { haptic(); toggleLike(post.id); }} style={s.act} accessibilityLabel={liked ? 'Unlike' : 'Like'}>
+          <LikeIcon liked={liked} />
           <Text style={s.n}>{fmt(likes)}</Text>
         </Pressable>
         <Pressable onPress={() => onComments(post.id)} style={s.act} accessibilityLabel="Comments">
@@ -73,6 +100,7 @@ export const FeedItem = memo(function FeedItem({ post, height, active, onComment
           <Icon name="share" size={34} />
           <Text style={s.n}>Share</Text>
         </Pressable>
+        <Disc color={u.color} active={active} />
       </View>
     </View>
   );
@@ -90,5 +118,7 @@ const s = StyleSheet.create({
   rail: { position: 'absolute', right: 10, bottom: 22, alignItems: 'center', gap: 14 },
   fol: { position: 'absolute', bottom: -10, alignSelf: 'center', width: 24, height: 24, borderRadius: 12, backgroundColor: c.coral, alignItems: 'center', justifyContent: 'center' },
   act: { alignItems: 'center', minWidth: 48, minHeight: 48 },
+  disc: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#1B1210', borderWidth: 8, borderColor: '#2B2320', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  discIn: { width: 16, height: 16, borderRadius: 8 },
   n: { fontFamily: font.medium, color: '#fff', fontSize: 13, ...shadow },
 });
