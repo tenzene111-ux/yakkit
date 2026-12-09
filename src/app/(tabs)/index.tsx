@@ -17,11 +17,12 @@ export default function Feed() {
   const focused = useIsFocused();
   const myPosts = useApp((s) => s.myPosts);
   const following = useApp((s) => s.following);
+  const blocked = useApp((s) => s.blocked);
   const [mode, setMode] = useState<'following' | 'foryou'>('foryou');
   const [h, setH] = useState(0);
   const [active, setActive] = useState(0);
   const [sheet, setSheet] = useState<string | null>(null);
-  const data = useMemo(() => (mode === 'following' ? allPosts(myPosts).filter((p) => following[p.by]) : allPosts(myPosts)), [mode, myPosts, following]);
+  const data = useMemo(() => allPosts(myPosts).filter((p) => !blocked[p.by] && (mode !== 'following' || following[p.by])), [mode, myPosts, following, blocked]);
 
   const { post: target } = useLocalSearchParams<{ post?: string }>();
   const listRef = useRef<FlatList<Post>>(null);

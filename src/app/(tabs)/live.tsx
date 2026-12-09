@@ -7,6 +7,7 @@ import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
 import { Scene } from '@/components/Scene';
 import { creators, LiveRoom, liveRooms } from '@/data/seed';
+import { useApp } from '@/store';
 import { c, fmt, font } from '@/theme';
 
 function Badge({ viewers }: { viewers: number }) {
@@ -25,6 +26,7 @@ function Card({ room, big }: { room: LiveRoom; big?: boolean }) {
       <Scene kind={room.scene} host={u.color} active={!!big} />
       <LinearGradient colors={['transparent', '#000000D9']} style={s.fade} />
       <Badge viewers={room.viewers} />
+      {room.kind && room.kind !== 'video' && <View style={s.kind}><Icon name={room.kind === 'audio' ? 'mic' : 'trophy'} size={13} /><Text style={s.kindT}>{room.kind === 'audio' ? 'Audio' : 'PK'}</Text></View>}
       <View style={s.info}>
         <Text style={big ? s.bigTitle : s.title} numberOfLines={2}>{room.title}</Text>
         <View style={s.who}><Avatar id={room.by} size={22} /><Text style={s.whoT} numberOfLines={1}>{u.name}</Text></View>
@@ -35,14 +37,37 @@ function Card({ room, big }: { room: LiveRoom; big?: boolean }) {
 
 export default function Live() {
   const insets = useSafeAreaInsets();
-  const topics = ['All', ...Array.from(new Set(liveRooms.map((r) => r.topic)))];
-  const [topic, setTopic] = useState('All');
-  const rooms = [...liveRooms].sort((a, b) => b.viewers - a.viewers).filter((r) => topic === 'All' || r.topic === topic);
+  const topics = ['For you', 'Bhutan', 'Popular', 'Audio', 'PK', 'Following'];
+  const [topic, setTopic] = useState('For you');
+  const following = useApp((st) => st.following);
+  const blocked = useApp((st) => st.blocked);
+  const isHost = useApp((st) => st.host.status === 'approved');
+  const base = liveRooms.filter((r) => !blocked[r.by]);
+  const rooms = (topic === 'Popular' ? [...base].sort((a, b) => b.viewers - a.viewers)
+    : topic === 'Bhutan' ? base.filter((r) => r.country === 'BT')
+    : topic === 'Audio' ? base.filter((r) => r.kind === 'audio')
+    : topic === 'PK' ? base.filter((r) => r.kind === 'pk')
+    : topic === 'Following' ? base.filter((r) => following[r.by])
+    : base);
+  const hot = [...new Set(base.map((r) => r.by))];
   const [first, ...rest] = rooms;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.paper }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 28 }}>
-      <Text style={s.h1}>Live now</Text>
-      <Text style={s.sub}>{liveRooms.reduce((a, r) => a + r.viewers, 0).toLocaleString('en-US')} people watching</Text>
+      <View style={s.head}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.h1}>Live now</Text>
+          <Text style={s.sub}>{base.reduce((a, r) => a + r.viewers, 0).toLocaleString('en-US')} people watching</Text>
+        </View>
+        <Pressable onPress={() => router.push('/discover')} style={s.iconB} accessibilityLabel="Search and discover"><Icon name="search" color={c.ink} /></Pressable>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingTop: 14 }}>
+        {hot.map((id) => (
+          <Pressable key={id} onPress={() => router.push(`/live/${base.find((r) => r.by === id)!.id}`)} style={{ alignItems: 'center', width: 64 }} accessibilityLabel={`${creators[id].name} is live`}>
+            <View style={s.ring}><Avatar id={id} size={54} ring={c.paper} /></View>
+            <Text style={s.hotT} numberOfLines={1}>{creators[id].name.split(' ')[0]}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 14 }}>
         {topics.map((t) => (
           <Pressable key={t} onPress={() => setTopic(t)} style={[s.chip, topic === t && s.chipOn]} accessibilityRole="tab" accessibilityState={{ selected: topic === t }}>
@@ -50,20 +75,29 @@ export default function Live() {
           </Pressable>
         ))}
       </ScrollView>
+      {!first && <Text style={s.empty}>No one is live here right now.</Text>}
       {first && <Card room={first} big />}
       <View style={s.grid}>{rest.map((r) => <View key={r.id} style={{ width: '48.5%' }}><Card room={r} /></View>)}</View>
-      <View style={s.go}>
+      <Pressable onPress={() => router.push(isHost ? '/live/host' : '/host')} style={s.go} accessibilityRole="button">
         <View style={s.goIcon}><Icon name="video" color="#fff" /></View>
         <View style={{ flex: 1 }}>
           <Text style={s.goT}>Go live</Text>
-          <Text style={s.goS}>Streaming from your camera arrives with the live video service. Coming next.</Text>
+          <Text style={s.goS}>{isHost ? 'Start a live room now. Viewers and gifts are simulated until live video is connected.' : 'Apply in the Host Centre to go live and earn from gifts.'}</Text>
         </View>
-      </View>
+        <Icon name="chevron" color="#fff" />
+      </Pressable>
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center' },
+  iconB: { width: 46, height: 46, borderRadius: 23, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' },
+  ring: { padding: 2, borderRadius: 32, borderWidth: 2, borderColor: c.coral },
+  hotT: { fontFamily: font.medium, fontSize: 12, color: c.ink, marginTop: 4 },
+  empty: { fontFamily: font.regular, color: c.mute, textAlign: 'center', padding: 30 },
+  kind: { position: 'absolute', top: 10, right: 10, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: c.ink, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  kindT: { fontFamily: font.bold, color: '#fff', fontSize: 12 },
   h1: { fontFamily: font.black, fontSize: 34, color: c.ink, letterSpacing: -0.6 },
   sub: { fontFamily: font.regular, fontSize: 15, color: c.mute },
   chip: { paddingHorizontal: 16, minHeight: 38, justifyContent: 'center', borderRadius: 999, backgroundColor: c.card, borderWidth: 1, borderColor: c.line },

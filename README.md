@@ -2,14 +2,20 @@
 
 Short videos and live rooms in one app. Built with Expo (React Native), so the same code runs on iPhone, Android and the web.
 
-## What's in this first version
+## What's in the app (demo data, no backend yet)
 
-- **Feed**: full-screen vertical clips, swipe to the next one, like (or double-tap), comment, share, follow. For you and Following tabs.
-- **Profiles**: your profile (edit name, username, bio; posts and liked clips) and creator profiles with follow.
-- **Post**: pick a video from your phone, add a caption and hashtags.
-- **Live**: rooms list by topic, live room with chat, viewer count, room heat, and virtual gifts paid with coins.
+Follows the phase 1 screens of the project blueprint (Bhutan-first live streaming):
 
-Sample creators, chat messages and coins are demo data (`src/data/seed.ts`). Your likes, follows, posts and coins are saved on the device (`src/store.ts`).
+- **Sign-in**: phone number + one-time code, Google, Apple, or guest; profile setup with birth year and country (demo, no code is sent).
+- **Home feed**: full-screen short videos with likes, comments, share, follow.
+- **Live**: For you / Bhutan / Popular / Audio / PK / Following, hot hosts, Discover with search and categories.
+- **Live rooms**: video rooms with chat, gifts and room heat; **PK battles** with score bar and timer; **audio party rooms** with 8 seats, raise hand, mute.
+- **Gifts and wallet**: Rose 10, Heart 50, Diamond Heart 100, Crown 500, Supercar 1000 coins; coin packages in Nu; coin history; separate host earnings (55% illustrative) with withdrawal requests.
+- **Host Centre**: application (18+, ID type, agency code), review status, stats, go live as host, rankings. **Agency Centre**: application and dashboard preview.
+- **Inbox**: direct messages and activity notifications. **Report and block** on profiles, chats and rooms.
+- **Profile**: edit profile, posts and liked clips, settings, sign out.
+
+Demo state lives on the device (`src/store.ts`). In the real app the server decides coins, gift values and earnings (see the blueprint's ledger rules).
 
 ## Try it on your phone
 
@@ -27,12 +33,15 @@ Press `w` in that terminal to open the web version in your browser.
 
 ```
 src/app/            screens (Expo Router: every file is a route)
+  welcome.tsx         sign-in and profile setup
   (tabs)/index.tsx    video feed
   (tabs)/live.tsx     live rooms list
   (tabs)/create.tsx   new post
-  (tabs)/me.tsx       your profile
-  live/[id].tsx       live room with chat and gifts
-  user/[id].tsx       creator profile
+  (tabs)/inbox.tsx    messages and activity
+  (tabs)/me.tsx       your profile and menu
+  live/[id].tsx       video, PK and audio rooms; live/host = go live as host
+  discover.tsx, wallet.tsx, host.tsx, agency.tsx, chat/[id].tsx, user/[id].tsx
+src/components/live/ room pieces (chat, gifts, PK, audio seats, host mode)
 src/components/     shared pieces (feed item, sheets, icons, animated scenes)
 src/data/seed.ts    demo content
 src/store.ts        app state (saved on device)

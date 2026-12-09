@@ -20,8 +20,8 @@ function Tile({ post, w }: { post: Post; w: number }) {
   );
 }
 
-export function ProfileView({ id, stats, actions, tabs, back }: {
-  id: string; stats: [string, number][]; actions: ReactNode; tabs: { key: string; label: string; posts: Post[] }[]; back?: boolean;
+export function ProfileView({ id, stats, actions, tabs, back, extra, topRight }: {
+  id: string; stats: [string, number][]; actions: ReactNode; tabs: { key: string; label: string; posts: Post[] }[]; back?: boolean; extra?: ReactNode; topRight?: ReactNode;
 }) {
   const u = useWho(id);
   const insets = useSafeAreaInsets();
@@ -32,7 +32,10 @@ export function ProfileView({ id, stats, actions, tabs, back }: {
   const header = (
     <View>
       <LinearGradient colors={id === 'me' ? [c.sun, c.coral] : [u.color, c.coral]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.cover, { paddingTop: insets.top }]}>
-        {back && <Pressable onPress={() => router.back()} style={s.back} accessibilityLabel="Back"><Icon name="back" color={c.ink} /></Pressable>}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {back ? <Pressable onPress={() => router.back()} style={s.back} accessibilityLabel="Back"><Icon name="back" color={c.ink} /></Pressable> : <View />}
+          {topRight}
+        </View>
       </LinearGradient>
       <View style={s.body}>
         <View style={s.avWrap}><Avatar id={id} size={96} ring={c.paper} /></View>
@@ -44,6 +47,7 @@ export function ProfileView({ id, stats, actions, tabs, back }: {
         {!!u.bio && <Text style={s.bio}>{u.bio}</Text>}
         <View style={s.actions}>{actions}</View>
       </View>
+      {extra}
       <View style={s.tabs}>
         {tabs.map((t) => (
           <Pressable key={t.key} onPress={() => setTab(t.key)} style={[s.tab, tab === t.key && s.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === t.key }}>

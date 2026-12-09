@@ -25,6 +25,7 @@ export default function Root() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="live/[id]" options={{ animation: 'fade_from_bottom' }} />
             <Stack.Screen name="user/[id]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
           </Stack>
           <ToastHost />
         </View>

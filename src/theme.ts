@@ -33,3 +33,8 @@ export const fmt = (n: number) =>
   n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + 'M'
   : n >= 1e4 ? (n / 1e3).toFixed(1).replace('.0', '') + 'K'
   : n.toLocaleString('en-US');
+
+export const ago = (t: number) => {
+  const m = Math.max(1, Math.round((Date.now() - t) / 60000));
+  return m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`;
+};
